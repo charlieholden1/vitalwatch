@@ -1,0 +1,35 @@
+version: "3.9"
+
+# Run from the "Smartwatch Health Monitoring App/" directory:
+#   docker-compose up --build
+#
+# Frontend  → http://localhost:3000
+# Backend   → http://localhost:4000
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: vitalwatch-backend
+    ports:
+      - "4000:4000"
+    env_file:
+      - ./backend/.env
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # React env vars must be passed at BUILD TIME (baked into the static bundle).
+        # For local Docker run, point to localhost:4000.
+        # For production, swap to the Railway URL below.
+        REACT_APP_API_URL: http://localhost:4000
+    container_name: vitalwatch-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped

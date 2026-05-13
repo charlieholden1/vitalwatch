@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "643847959906",
+    "project_id": "webapp-24956",
+    "storage_bucket": "webapp-24956.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:643847959906:android:a42973f56fac6aee8fe83b",
+        "android_client_info": {
+          "package_name": "com.smartwatchhealth.companion"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "643847959906-adevsvcb57ot32mink1vqe6a94dbroh2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.smartwatchhealth.companion",
+            "certificate_hash": "3749bf5ea2b7fdc9768348184f5a12300582e8af"
+          }
+        },
+        {
+          "client_id": "643847959906-krgqnd2dfnac2ugnusub2s911gbm1rgj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDMENtaS84p1tvWvRvEJNbFKStNlCn6BSQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "643847959906-krgqnd2dfnac2ugnusub2s911gbm1rgj.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Smart Health Companion</string>
+    <!--
+        IMPORTANT: Replace this with the Web Client ID from your Firebase project.
+        Find it in: Firebase Console → Project Settings → General → Your apps → Web app
+        It looks like: 123456789-abc.apps.googleusercontent.com
+    -->
+    <string name="default_web_client_id">643847959906-krgqnd2dfnac2ugnusub2s911gbm1rgj.apps.googleusercontent.com</string>
+</resources>
