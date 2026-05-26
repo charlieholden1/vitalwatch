@@ -16,7 +16,9 @@ const {
   getSleepRecords,
   getUserProfile,
   upsertUserProfile,
+  deleteUserAllData,
 } = require('../services/firestoreService');
+const { getAuth } = require('../config/firebase');
 
 function todayStr() {
   return new Date().toISOString().slice(0, 10);
@@ -162,6 +164,22 @@ router.put('/profile', authenticate, async (req, res) => {
   } catch (err) {
     console.error('[health/profile PUT]', err);
     res.status(500).json({ error: 'Failed to update profile' });
+  }
+});
+
+/**
+ * DELETE /api/health/profile
+ * Permanently deletes all user data from Firestore and removes the Firebase Auth account.
+ */
+router.delete('/profile', authenticate, async (req, res) => {
+  const uid = req.user.uid;
+  try {
+    await deleteUserAllData(uid);
+    await getAuth().deleteUser(uid);
+    res.json({ message: 'Account deleted' });
+  } catch (err) {
+    console.error('[health/profile DELETE]', err);
+    res.status(500).json({ error: 'Failed to delete account' });
   }
 });
 

@@ -130,6 +130,24 @@ async function upsertUserProfile(uid, profileData) {
   );
 }
 
+async function deleteUserAllData(uid) {
+  const db = getDb();
+
+  const deleteCollection = async (collectionPath) => {
+    const snap = await db.collection(collectionPath).get();
+    if (snap.empty) return;
+    for (let i = 0; i < snap.docs.length; i += 500) {
+      const batch = db.batch();
+      snap.docs.slice(i, i + 500).forEach(doc => batch.delete(doc.ref));
+      await batch.commit();
+    }
+  };
+
+  await deleteCollection(`users/${uid}/healthData`);
+  await deleteCollection(`users/${uid}/dailySummaries`);
+  await db.collection(profileCol()).doc(uid).delete();
+}
+
 module.exports = {
   saveHealthSync,
   upsertDailySummary,
@@ -142,4 +160,5 @@ module.exports = {
   getSleepRecords,
   getUserProfile,
   upsertUserProfile,
+  deleteUserAllData,
 };

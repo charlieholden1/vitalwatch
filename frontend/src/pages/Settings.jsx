@@ -1,4 +1,4 @@
-import { useState, Fragment } from 'react';
+import { useState, useEffect, Fragment } from 'react';
 import Badge from '../components/ui/Badge';
 import ToggleSwitch from '../components/ui/ToggleSwitch';
 import {
@@ -7,6 +7,8 @@ import {
 } from '../data/mockData';
 import { TopBar } from './Dashboard';
 import { useAuth } from '../lib/AuthContext';
+import { fetchProfile, updateProfile, deleteAccount } from '../lib/api';
+import { signOutUser } from '../lib/firebase';
 
 function RowKV({ k, v }) {
   return (
@@ -38,6 +40,11 @@ function Settings() {
   const [t, setT] = useState(seedThresholds);
   const [prefs, setPrefs] = useState(seedPrefs.matrix);
   const [toast, setToast] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [profileEdit, setProfileEdit] = useState({ name: '', age: '', weightKg: '', heightCm: '', fitnessGoal: '' });
 
   const displayName = user?.displayName ?? 'Unknown';
   const email       = user?.email ?? '';
@@ -47,6 +54,64 @@ function Settings() {
   const say = msg => { setToast(msg); setTimeout(() => setToast(null), 1800); };
   const SEV = ['Critical', 'Warning', 'Info'];
   const CH = ['push', 'email', 'sms'];
+
+  useEffect(() => {
+    fetchProfile().then(profile => {
+      if (profile?.thresholds) setT(prev => ({ ...prev, ...profile.thresholds }));
+      setProfileEdit({
+        name: profile?.name ?? displayName,
+        age: profile?.age ?? '',
+        weightKg: profile?.weightKg ?? '',
+        heightCm: profile?.heightCm ?? '',
+        fitnessGoal: profile?.fitnessGoal ?? '',
+      });
+    }).catch(() => {});
+  }, [displayName]);
+
+  const handleSaveThresholds = async e => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await updateProfile({ thresholds: t });
+      say('Thresholds saved ✓');
+    } catch {
+      say('Save failed — check connection');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveProfile = async e => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await updateProfile({
+        name: profileEdit.name,
+        age: profileEdit.age ? Number(profileEdit.age) : undefined,
+        weightKg: profileEdit.weightKg ? Number(profileEdit.weightKg) : undefined,
+        heightCm: profileEdit.heightCm ? Number(profileEdit.heightCm) : undefined,
+        fitnessGoal: profileEdit.fitnessGoal || undefined,
+      });
+      say('Profile saved ✓');
+      setEditMode(false);
+    } catch {
+      say('Save failed — check connection');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    setDeleting(true);
+    try {
+      await deleteAccount();
+      await signOutUser();
+    } catch {
+      say('Delete failed — try again');
+      setDeleting(false);
+      setShowDeleteConfirm(false);
+    }
+  };
 
   return (
     <div className="dash-page">
@@ -73,7 +138,7 @@ function Settings() {
           </div>
         </div>
 
-        <form className="card card--lg" onSubmit={e => { e.preventDefault(); say('Thresholds saved ✓'); }}>
+        <form className="card card--lg" onSubmit={handleSaveThresholds}>
           <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 24, letterSpacing: '-0.5px', fontWeight: 400, marginBottom: 'var(--s-4)' }}>
             Alert <em style={{ fontStyle: 'italic' }}>thresholds</em>
           </h3>
@@ -86,7 +151,9 @@ function Settings() {
             <ThField label="Inactivity (min)" value={t.inactivityMinutes} onChange={v => setT({ ...t, inactivityMinutes: v })} />
           </div>
           <div style={{ height: 1, background: 'var(--border)', margin: 'var(--s-4) 0' }} />
-          <button type="submit" className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-start' }}>Save changes</button>
+          <button type="submit" className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-start' }} disabled={saving}>
+            {saving ? 'Saving…' : 'Save changes'}
+          </button>
         </form>
 
         <div className="card card--lg">
@@ -105,9 +172,64 @@ function Settings() {
           </div>
           <RowKV k="Signed in via" v="Google" />
           <RowKV k="Firebase UID" v={user?.uid?.slice(0, 16) + '…'} />
-          <div style={{ marginTop: 'var(--s-3)' }}>
-            <button className="btn btn-ghost btn-sm">Edit profile</button>
-          </div>
+
+          {editMode ? (
+            <form onSubmit={handleSaveProfile} style={{ marginTop: 'var(--s-3)', display: 'flex', flexDirection: 'column', gap: 'var(--s-2)' }}>
+              <div className="field">
+                <label className="field-label">Display name</label>
+                <input className="input" value={profileEdit.name} onChange={e => setProfileEdit(p => ({ ...p, name: e.target.value }))} />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--s-2)' }}>
+                <div className="field">
+                  <label className="field-label">Age</label>
+                  <input className="input" type="number" value={profileEdit.age} onChange={e => setProfileEdit(p => ({ ...p, age: e.target.value }))} />
+                </div>
+                <div className="field">
+                  <label className="field-label">Weight (kg)</label>
+                  <input className="input" type="number" step="0.1" value={profileEdit.weightKg} onChange={e => setProfileEdit(p => ({ ...p, weightKg: e.target.value }))} />
+                </div>
+                <div className="field">
+                  <label className="field-label">Height (cm)</label>
+                  <input className="input" type="number" value={profileEdit.heightCm} onChange={e => setProfileEdit(p => ({ ...p, heightCm: e.target.value }))} />
+                </div>
+                <div className="field">
+                  <label className="field-label">Fitness goal</label>
+                  <select className="input" value={profileEdit.fitnessGoal} onChange={e => setProfileEdit(p => ({ ...p, fitnessGoal: e.target.value }))}>
+                    <option value="">—</option>
+                    <option value="weight_loss">Weight loss</option>
+                    <option value="muscle_gain">Muscle gain</option>
+                    <option value="endurance">Endurance</option>
+                    <option value="general_fitness">General fitness</option>
+                    <option value="recovery">Recovery</option>
+                  </select>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 'var(--s-2)', marginTop: 'var(--s-1)' }}>
+                <button type="submit" className="btn btn-primary btn-sm" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditMode(false)}>Cancel</button>
+              </div>
+            </form>
+          ) : (
+            <div style={{ marginTop: 'var(--s-3)', display: 'flex', flexDirection: 'column', gap: 'var(--s-2)', alignItems: 'flex-start' }}>
+              <button className="btn btn-ghost btn-sm" onClick={() => setEditMode(true)}>Edit profile</button>
+              {!showDeleteConfirm ? (
+                <button className="btn btn-danger btn-sm" onClick={() => setShowDeleteConfirm(true)}>Delete account</button>
+              ) : (
+                <div style={{ padding: 'var(--s-3)', background: 'rgba(220,38,38,0.06)', borderRadius: 8, border: '1px solid rgba(220,38,38,0.2)', width: '100%' }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 'var(--s-1)', color: '#dc2626' }}>Delete your account?</div>
+                  <div style={{ fontSize: 12, color: 'var(--fg-tertiary)', marginBottom: 'var(--s-3)' }}>
+                    This permanently removes all your health data and cannot be undone.
+                  </div>
+                  <div style={{ display: 'flex', gap: 'var(--s-2)' }}>
+                    <button className="btn btn-danger btn-sm" onClick={handleDeleteAccount} disabled={deleting}>
+                      {deleting ? 'Deleting…' : 'Yes, delete'}
+                    </button>
+                    <button className="btn btn-ghost btn-sm" onClick={() => setShowDeleteConfirm(false)} disabled={deleting}>Cancel</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="card card--lg">

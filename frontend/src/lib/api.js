@@ -104,6 +104,11 @@ export async function updateProfile(profileData) {
   return data;
 }
 
+export async function deleteAccount() {
+  const { data } = await client.delete('/api/health/profile');
+  return data;
+}
+
 // ── Utility ───────────────────────────────────────────────────────────────────
 
 /** Returns YYYY-MM-DD for N days ago. */
